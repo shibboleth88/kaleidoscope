@@ -21,7 +21,10 @@ import workerUrl from './worker.ts?worker&url';
  */
 function spawn(url: string): Worker {
   try {
-    return new Worker(url, { type: 'module' });
+    // sandboxed (origin "null"), go straight to the blob: Chromium refuses the module worker at once and lands in the
+    // catch, but Firefox and Safari accept it and fail a moment later, after anything could fall back
+    if (self.origin !== 'null') return new Worker(url, { type: 'module' });
+    throw new Error('sandboxed');
   } catch {
     const boot = `const held = [], hold = (e) => held.push(e.data);
 addEventListener('message', hold);
