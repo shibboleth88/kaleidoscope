@@ -9,6 +9,7 @@ dist/
 out/
 *.json
 !pyproject.toml.json
+!.tetrahedron/graft.json
 target/
 result
 result-*

@@ -33,6 +33,7 @@ import { BigraphView } from './view/scene';
 import { World } from './world';
 import { Editor } from './edit/editor';
 import { Timeline, ruleColor } from './timeline';
+import * as host from './host';
 
 type Mode = 'split' | 'library' | 'world';
 type Selection = { kind: 'none' } | { kind: 'type'; id: string } | { kind: 'state'; id: string } | { kind: 'rule'; id: string };
@@ -729,7 +730,10 @@ addEventListener('keydown', (e) => {
     if (typing) return (e.target as HTMLElement).blur();
     // out of the place we are in first; out of full screen once at the top
     const view = (mode === 'split' ? lastPane : mode) === 'world' ? world.view : preview;
-    if (!view.up()) setMode('split');
+    if (view.up()) return;
+    // at the top of a place: out of full screen first, and out of the editor (to a host, if one holds it) from the split
+    if (mode === 'split') host.leave();
+    else setMode('split');
     return;
   }
   if (typing) return;

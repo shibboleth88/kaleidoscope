@@ -1,0 +1,9 @@
+{
+  "build": "cd web && npm ci && npm run build",
+  "site": "web/dist",
+  "at": "kaleidoscope",
+  "grafts": [
+    { "key": "editor", "title": "editor",
+      "story": "A 3-D bigraphical reactive system editor: cellular interactions as bigraph rewriting, run live." }
+  ]
+}

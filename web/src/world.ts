@@ -11,6 +11,27 @@ import * as THREE from 'three';
 import type { Carrier, Rule, Signature, Transition } from './engine';
 import { BigraphView } from './view/scene';
 import type { FromWorker, ToWorker } from './worker';
+import workerUrl from './worker.ts?worker&url';
+
+/**
+ * The worker, as a module. Grafted in a sandbox (an opaque origin) a worker cannot start from our URL, which counts as
+ * another origin's, and Chromium will not start a module worker from a blob there either. A classic blob worker can,
+ * and it imports the real one (the bundle is served with CORS for that); what the page says before the import lands
+ * is held and handed on. On its own, the first line is all that ever runs. (Same fallback as quest's `web/main.ts`.)
+ */
+function spawn(url: string): Worker {
+  try {
+    return new Worker(url, { type: 'module' });
+  } catch {
+    const boot = `const held = [], hold = (e) => held.push(e.data);
+addEventListener('message', hold);
+import(${JSON.stringify(new URL(url, location.href).href)}).then(() => {
+  removeEventListener('message', hold);
+  for (const data of held) dispatchEvent(new MessageEvent('message', { data }));
+}, (e) => setTimeout(() => { throw e; }));`;
+    return new Worker(URL.createObjectURL(new Blob([boot], { type: 'text/javascript' })));
+  }
+}
 
 export interface WorldSetup {
   sig: Signature;
@@ -50,7 +71,7 @@ export class World {
   constructor(host: HTMLElement, sig: Signature) {
     this.view = new BigraphView(host, sig);
     this.view.tapFocus = true;
-    this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    this.worker = spawn(workerUrl);
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.receive(e.data);
   }
 
